@@ -218,6 +218,65 @@ class MailRoutingTest extends TestCase {
 		$this->assertSame( $before, $GLOBALS['omppm_test_actions'] );
 	}
 
+	public static function recipient_refusals(): array {
+		return array(
+			'unknown mailbox'      => array( 550, '5.1.1', 'soft' ),
+			'unknown domain'       => array( 550, '5.1.2', 'soft' ),
+			'invalid address'      => array( 553, '5.1.3', 'soft' ),
+			'moved mailbox'        => array( 550, '5.1.6', 'soft' ),
+			'disabled mailbox'     => array( 550, '5.2.1', 'soft' ),
+			'conflicting response' => array( 450, '5.1.1', 'hard' ),
+			'quota'                => array( 552, '5.2.2', 'hard' ),
+			'unspecified address'  => array( 550, '5.1.0', 'hard' ),
+		);
+	}
+
+	/** @dataProvider recipient_refusals */
+	public function test_only_current_recipient_evidence_can_unblock_the_queue( $code, $status, $level ): void {
+		$before = $GLOBALS['omppm_test_actions'];
+		$mailer = new \PHPMailer\PHPMailer\PHPMailer();
+		$mailer->Mailer = 'smtp';
+		$recipient = 'retry@example.test';
+		$newsletter = array( 'subject' => 'Fixture' );
+
+		// WordPress may reuse the same mailer, envelope and subject across attempts.
+		$GLOBALS['omppm_test_mail_result'] = static function ( $to, $subject ) use ( $mailer, $code, $status ) {
+			$mailer->Subject = $subject;
+			$mailer->recipients = array( $to => true );
+			do_action( 'phpmailer_init', $mailer );
+			$attempt = count( $GLOBALS['omppm_test_mail_log'] );
+			if ( 3 === $attempt ) {
+				return true;
+			}
+			if ( 1 === $attempt ) {
+				$mailer->getSMTPInstance()->error = array(
+					'error'        => 'RCPT TO command failed',
+					'smtp_code'    => $code,
+					'smtp_code_ex' => $status,
+				);
+				( $mailer->Debugoutput )( 'SMTP ERROR: synthetic', 1 );
+			}
+			// A repeated error string alone is not fresh SMTP evidence.
+			$data = array( 'to' => array( $to ), 'subject' => $subject );
+			do_action( 'wp_mail_failed', new WP_Error( 'wp_mail_failed', 'Synthetic rejection', $data ) );
+			return false;
+		};
+
+		foreach ( array( $level, 'hard' ) as $expected ) {
+			$result = $this->send_with_type( 'newsletter', $newsletter, $recipient );
+			$this->assertFalse( $result['response'] );
+			$this->assertSame( $expected, $result['error']->getLevel() );
+			$this->assertSame( $recipient, $result['error']->getSubscriberErrors()[0]->getEmail() );
+			$this->assertSame( $before, $GLOBALS['omppm_test_actions'] );
+			$this->assertSame( 'echo', $mailer->Debugoutput );
+			$this->assertSame( 0, $mailer->SMTPDebug );
+		}
+		$this->assertSame( array( 'response' => true ), $this->send_with_type( 'newsletter', $newsletter, $recipient ) );
+		$this->assertSame( $before, $GLOBALS['omppm_test_actions'] );
+		$this->assertSame( array_fill( 0, 3, $recipient ), array_column( $GLOBALS['omppm_test_mail_log'], 'to' ) );
+		$this->assertCount( 0, $this->method->parentSendCalls );
+	}
+
 	public function test_throwing_existing_smtp_callback_restores_hooks_and_debug_settings(): void {
 		$before = $GLOBALS['omppm_test_actions'];
 		$mailer = new \PHPMailer\PHPMailer\PHPMailer();
