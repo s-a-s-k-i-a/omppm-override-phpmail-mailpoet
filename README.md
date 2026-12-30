@@ -4,7 +4,7 @@ Route MailPoet newsletters and post notifications through `wp_mail()` and your W
 
 [Install from WordPress.org](https://wordpress.org/plugins/omppm-override-phpmail-mailpoet/) · [Release ZIPs](https://github.com/s-a-s-k-i-a/omppm-override-phpmail-mailpoet/releases)
 
-**Stable tag:** 1.2.6
+**Stable tag:** 1.3.0
 
 **Requires at least:** 6.5
 
@@ -30,7 +30,9 @@ You need WordPress 6.5 or later, PHP 8.1 or later, MailPoet and a working WordPr
 4. Open **Tools → SMTP Mail Control**. Look for **Yes** next to **Class alias active** and **Your web host / web server** next to **Saved sending method**.
 5. Send a newsletter to a private test list. Check the provider’s activity or your test mail catcher and the test inbox before sending to subscribers. Respect your provider’s sending limits.
 
-![Tools showing the MailPoet sending method and both test paths](.wordpress-org/screenshot-1.png)
+![Tools showing the MailPoet sending method and both test paths](https://raw.githubusercontent.com/s-a-s-k-i-a/omppm-override-phpmail-mailpoet/main/.wordpress-org/screenshot-1.png)
+
+**Upgrading from 1.2.6?** Keep your existing SMTP settings. After updating, check the two status values in Tools. If you also updated MailPoet, repeat the tests before your next campaign.
 
 ## Frequently Asked Questions
 
@@ -62,16 +64,16 @@ Use the [support forum](https://wordpress.org/support/plugin/omppm-override-phpm
 
 ## Development
 
-GitHub is the development source. Use the packaged plugin ZIP for a manual installation. See [development](docs/DEVELOPMENT.md), [testing](docs/TESTING.md), [release checks](docs/RELEASING.md) and [private security reporting](SECURITY.md).
+GitHub is the development source. Use the packaged plugin ZIP for a manual installation. See [development](https://github.com/s-a-s-k-i-a/omppm-override-phpmail-mailpoet/blob/main/docs/DEVELOPMENT.md), [testing](https://github.com/s-a-s-k-i-a/omppm-override-phpmail-mailpoet/blob/main/docs/TESTING.md), [release checks](https://github.com/s-a-s-k-i-a/omppm-override-phpmail-mailpoet/blob/main/docs/RELEASING.md) and [private security reporting](https://github.com/s-a-s-k-i-a/omppm-override-phpmail-mailpoet/blob/main/SECURITY.md).
 
 ## Changelog
 
-### Unreleased
+### 1.3.0 — 2026-12-30
 
-- Show MailPoet’s saved sending method alongside the class alias. Separate the WordPress test from the link to MailPoet settings.
-- Preserve MailPoet’s unsubscribe headers when passing messages to WordPress.
-- Keep additional To, Cc and Bcc recipients in their original groups when MailPoet supplies them for a WordPress system email.
-- Test on WordPress 7.2 with MailPoet 5.48.0 and WP Mail SMTP 4.11.0 using a local SMTP catcher.
+- See the saved MailPoet sending method and class alias under **Tools → SMTP Mail Control**. The WordPress test sends a test email. The MailPoet link opens settings.
+- Keep additional To, Cc and Bcc recipients in their original groups when MailPoet handles a WordPress system email.
+- Pass MailPoet’s unsubscribe and one-click unsubscribe headers through to WordPress when present.
+- Checked with WordPress 7.2, MailPoet 5.48.0 and WP Mail SMTP 4.11.0 using a local SMTP catcher.
 
 ### 1.2.6 — 2026-09-12
 
@@ -82,4 +84,4 @@ GitHub is the development source. Use the packaged plugin ZIP for a manual insta
 - Fixed failed-recipient formatting and queue handling for confirmed permanent SMTP address rejections.
 - Limited diagnostic storage to 100 private events and clarified alias status. Corrected the minimum PHP version to 8.1.
 
-See the [full release history](readme.txt) and [engineering changelog](CHANGELOG.md).
+See the [full release history](readme.txt) and [engineering changelog](https://github.com/s-a-s-k-i-a/omppm-override-phpmail-mailpoet/blob/main/CHANGELOG.md).

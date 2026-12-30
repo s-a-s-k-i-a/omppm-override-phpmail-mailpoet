@@ -2,13 +2,14 @@
 
 The user-facing changelog lives in `readme.txt` (WordPress.org format); this file condenses it for GitHub readers. Entries before 2026-09-12 predate this repository and were imported from the WordPress.org SVN history.
 
-## Unreleased
+## 1.3.0 — 2026-12-30
 
-- Show MailPoet’s saved sending method alongside the class alias. Separate the WordPress test from the link to MailPoet settings.
-- Preserve MailPoet’s unsubscribe headers when passing messages to WordPress.
-- Keep additional To, Cc and Bcc recipients in their original groups when MailPoet supplies them for a WordPress system email.
-- Test on WordPress 7.2 with MailPoet 5.48.0 and WP Mail SMTP 4.11.0 using a local SMTP catcher.
-- Add regression checks for the Tools page, mail headers and password reset with and without SMTP mailer replacement. Cancel superseded PR checks only.
+- See the saved MailPoet sending method and class alias under **Tools → SMTP Mail Control**. The WordPress test sends a test email. The MailPoet link opens settings.
+- Keep additional To, Cc and Bcc recipients in their original groups when MailPoet handles a WordPress system email.
+- Pass MailPoet’s unsubscribe and one-click unsubscribe headers through to WordPress when present.
+- Checked with WordPress 7.2, MailPoet 5.48.0 and WP Mail SMTP 4.11.0 using a local SMTP catcher.
+- Cover stale and duplicate SMTP errors, password reset and transactional re-entry. Cancel superseded PR checks only.
+- Make ZIP checksums portable so the downloaded pair can be verified in any folder.
 
 ## 1.2.6 — 2026-09-12
 

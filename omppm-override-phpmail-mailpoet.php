@@ -5,7 +5,7 @@ namespace OMPPM;
  * Plugin Name:       SMTP Mail Control for MailPoet
  * Plugin URI:        https://saskialund.de/
  * Description:       Route MailPoet newsletters and post notifications through wp_mail() and your WordPress SMTP plugin.
- * Version:           1.2.6
+ * Version:           1.3.0
  * Requires at least: 6.5
  * Requires PHP:      8.1
  * Author:            Saskia Teichmann
