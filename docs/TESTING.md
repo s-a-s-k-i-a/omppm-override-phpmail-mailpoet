@@ -14,8 +14,8 @@ The test pyramid has four layers:
    `OMPPM\MyPHPMailOverride`.
 4. Manual smoke in a real disposable WordPress instance (LocalWP or staging),
    before every release and after every MailPoet update:
-   - MailPoet sending method set to *Host / Web Server (PHP mail)*.
-   - Tools → SMTP Mail Control: MailPoet active, class alias active.
+   - MailPoet sending method set to *Your web host / web server (PHPMail)*.
+   - Tools → SMTP Mail Control shows an active class alias and the saved web host method.
    - MailPoet **test email** arrives through the configured SMTP plugin
      (verify SMTP acceptance in the test catcher or provider; some free
      SMTP plugins do not offer delivery logs).
@@ -61,3 +61,29 @@ alone never passes. The controls script also forces a deliberate PHP
 assertion failure and requires both a nonzero exit and its exact error marker.
 This checks the alias and native error contract, not newsletter or database compatibility.
 The native MySQL E2E job exercises the real MailPoet worker and SMTP failures.
+
+
+## Local compatibility checks
+
+Use a disposable MySQL or MariaDB instance with no production data. The default
+`./scripts/test-e2e.sh` stack is WordPress 7.1.5, MailPoet 5.38.0 and WP Mail
+SMTP 4.9.0. These pins are for regression testing only. To repeat the newer stack
+on a separate disposable database, run the following command.
+
+```bash
+OMPPM_E2E_WP=7.2 OMPPM_E2E_MAILPOET=5.48.0 OMPPM_E2E_SMTP=4.11.0 ./scripts/test-e2e.sh
+```
+
+The Tools page must distinguish a saved web host method from another method
+and a missing selection. In the browser, open MailPoet settings and check that
+navigation alone sends nothing. Confirm one local acceptance for the WordPress
+test and another for MailPoet’s own test. Clear the private events after testing.
+
+WP Mail SMTP 4.11.0 restores its mailer on `pre_wp_mail`. The installed-stack
+reset should therefore call the mailer once. A second process skips WP Mail
+SMTP for one reset so the real MailPoet recursion path still runs twice, with
+exactly one local acceptance. When MailPoet supports extra recipients, the same
+process verifies that all four addresses reach the local envelope once and
+the local sendmail shim removes Bcc from the transmitted headers.
+`tests/playground/assert-message.php` separately checks the actual WordPress
+handoff, including unsubscribe headers, blocked recipients and message reuse.

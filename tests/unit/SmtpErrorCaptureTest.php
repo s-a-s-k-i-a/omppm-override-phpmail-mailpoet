@@ -41,6 +41,18 @@ class SmtpErrorCaptureTest extends TestCase {
 	public function hardCases(): array {
 		return array( array( 450, '4.2.0', 'RCPT TO' ), array( 550, '5.7.1', 'RCPT TO' ), array( 535, '5.7.8', 'AUTH' ), array( 550, '5.1.1', 'DATA' ), array( 550, '', 'RCPT TO' ), array( 0, '', 'CONNECT' ) );
 	}
+	public function test_duplicate_failure_notifications_remain_blocking(): void {
+		$capture = new \OMPPM\SmtpErrorCapture( 'reject@example.test', 'Synthetic' );
+		$mailer = $this->mailer();
+		$capture->mailerInit( $mailer );
+		$this->failure( $capture, $mailer );
+		$this->assertSame( 'soft', $capture->getError( 'reject@example.test' )->getLevel() );
+		$data = array( 'to' => array( 'reject@example.test' ), 'subject' => 'Synthetic' );
+		$capture->mailFailed( new WP_Error( 'wp_mail_failed', 'Another failure', $data ) );
+		$this->assertSame( 'hard', $capture->getError( 'reject@example.test' )->getLevel() );
+		$capture->stop();
+	}
+
 	public function test_nested_mailer_init_prevents_soft_classification(): void {
 		$capture = new \OMPPM\SmtpErrorCapture( 'reject@example.test', 'Synthetic' );
 		$mailer = $this->mailer();

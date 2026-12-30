@@ -2,12 +2,23 @@
 
 The user-facing changelog lives in `readme.txt` (WordPress.org format); this file condenses it for GitHub readers. Entries before 2026-09-12 predate this repository and were imported from the WordPress.org SVN history.
 
+## Unreleased
+
+- Show MailPoet’s saved sending method alongside the class alias. Separate the WordPress test from the link to MailPoet settings.
+- Preserve MailPoet’s unsubscribe headers when passing messages to WordPress.
+- Keep additional To, Cc and Bcc recipients in their original groups when MailPoet supplies them for a WordPress system email.
+- Test on WordPress 7.2 with MailPoet 5.48.0 and WP Mail SMTP 4.11.0 using a local SMTP catcher.
+- Add regression checks for the Tools page, mail headers and password reset with and without SMTP mailer replacement. Cancel superseded PR checks only.
+
 ## 1.2.6 — 2026-09-12
 
 - Update all three donation links to the current Isla Studio donation page (issue #11).
 
 ## 1.2.5 — 2026-09-12
 
+- Preserve the original recipient string when formatting failed sends. Continue the queue on verified permanent single-recipient refusals and reset the recursion guard after exceptions (#8).
+- Keep only 100 private diagnostic events, verify alias identity and improve admin output handling (#3, #4).
+- Verify WordPress 7.1 with MailPoet 5.38.0 and WP Mail SMTP 4.9.0. Require Plugin Check, native SMTP queue tests and release verification (#5, #10).
 - Minimum PHP requirement corrected to 8.1 (issue #1): the enum introduced in 1.2.0 is PHP 8.1+ syntax, so 1.2.0–1.2.4 could never load on PHP 8.0 (parse error). Dead 8.0 fallback branches removed.
 - The GPL license file now ships with the plugin.
 - First release built and deployed through the GitHub release pipeline.

@@ -4,7 +4,7 @@ namespace OMPPM;
 /**
  * Plugin Name:       SMTP Mail Control for MailPoet
  * Plugin URI:        https://saskialund.de/
- * Description:       The missing link between MailPoet and your SMTP plugin – for reliable email delivery!
+ * Description:       Route MailPoet newsletters and post notifications through wp_mail() and your WordPress SMTP plugin.
  * Version:           1.2.6
  * Requires at least: 6.5
  * Requires PHP:      8.1
@@ -39,6 +39,7 @@ if (!class_exists('MailPoet\Mailer\Mailer')) {
 }
 
 // Use statements for MailPoet classes
+use MailPoet\Mailer\Methods\Common\ExtraRecipients;
 use MailPoet\Mailer\Methods\PHPMailerMethod as BasePHPMailerMethod;
 use MailPoet\Mailer\Mailer as MailPoetMailer;
 use PHPMailer\PHPMailer\PHPMailer;
@@ -309,6 +310,15 @@ class MyPHPMailOverride extends BasePHPMailerMethod {
             // Set recursion flag before calling wp_mail()
             self::$is_sending = true;
             
+            // MailPoet übergibt bei WordPress-Systemmails ggf. weitere Empfänger.
+            $has_recipients = ! empty( $extraParams['recipients'] ) && class_exists( ExtraRecipients::class );
+            if ( $has_recipients ) {
+                $blocked = ExtraRecipients::findBlacklisted( $this->blacklist, $extraParams );
+                if ( null !== $blocked ) {
+                    return MailPoetMailer::formatMailerErrorResult( $this->errorMapper->getBlacklistError( $blocked ) );
+                }
+            }
+
             $mailer = $this->configureMailerWithMessage($newsletter, $subscriber, $extraParams);
             // Keep the original string for MailPoet error mapping and queue consumers.
             $processedSubscriber = $this->processSubscriber($subscriber);
@@ -352,8 +362,26 @@ class MyPHPMailOverride extends BasePHPMailerMethod {
                 default => "Content-Type: text/html; charset=UTF-8"
             };
             
-            $errorCapture = new SmtpErrorCapture($to, $subject);
-            $errorCapture->start();
+            // Nur die von MailPoet für diese Nachricht erzeugten Abmelde-Header übernehmen.
+            foreach ( $mailer->getCustomHeaders() as [ $name, $value ] ) {
+                if ( in_array( $name, [ 'List-Unsubscribe', 'List-Unsubscribe-Post' ], true ) ) {
+                    $headers[] = $name . ': ' . $value;
+                }
+            }
+
+            if ( $has_recipients ) {
+                // Die von PHPMailer geprüften Adressen nach Feld getrennt weitergeben.
+                $to = array_column( $mailer->getToAddresses(), 0 );
+                foreach ( [ 'Cc' => $mailer->getCcAddresses(), 'Bcc' => $mailer->getBccAddresses() ] as $field => $addresses ) {
+                    if ( $addresses ) {
+                        $headers[] = $field . ': ' . implode( ', ', array_column( $addresses, 0 ) );
+                    }
+                }
+            }
+
+            // Eine Ablehnung bei mehreren Empfängern ist keinem einzelnen Abo zuzuordnen.
+            $errorCapture = $has_recipients ? null : new SmtpErrorCapture($to, $subject);
+            $errorCapture?->start();
             $result = wp_mail($to, $subject, $body, $headers);
             
             if (OMPPM_DEBUG) {

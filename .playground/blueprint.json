@@ -24,7 +24,7 @@
     },
     {
       "step": "runPHP",
-      "code": "<?php require '/wordpress/wp-load.php'; require '/wordpress/wp-content/plugins/omppm-override-phpmail-mailpoet/tests/playground/assert-error-contract.php'; require '/wordpress/wp-content/plugins/omppm-override-phpmail-mailpoet/tests/playground/assert-alias.php';"
+      "code": "<?php require '/wordpress/wp-load.php'; require '/wordpress/wp-content/plugins/omppm-override-phpmail-mailpoet/tests/playground/assert-error-contract.php'; require '/wordpress/wp-content/plugins/omppm-override-phpmail-mailpoet/tests/playground/assert-message.php'; require '/wordpress/wp-content/plugins/omppm-override-phpmail-mailpoet/tests/playground/assert-alias.php';"
     }
   ]
 }

@@ -4,9 +4,7 @@
 
 MailPoet sends its emails through internal "method" classes. When the sending
 method is set to *Host / Web Server (PHP mail)*, MailPoet instantiates
-`\MailPoet\Mailer\Methods\PHPMail`. This plugin replaces that class so every
-such send goes through `wp_mail()` instead — which means the site's SMTP
-plugin (WP Mail SMTP, FluentSMTP, Post SMTP, …) handles transport and logging.
+`\MailPoet\Mailer\Methods\PHPMail`. This plugin replaces that class so supported messages go through `wp_mail()`. The site’s mail configuration determines the transport and any logging.
 
 ## The class-alias mechanism
 
@@ -19,7 +17,7 @@ signature, blacklist handling, and error mapping stay MailPoet-native.
 
 This is deliberately update-sensitive: it depends on MailPoet's internal class
 names and load order. Every MailPoet release needs re-verification (the
-Tools page shows "Class Alias Active" as a live indicator).
+Tools page shows "Class alias active" as a live indicator).
 
 ## Email-type routing
 
@@ -33,7 +31,10 @@ Tools page shows "Class Alias Active" as a live indicator).
 3. **Patterns** — `automatic_*` / `automatic_woocommerce_*` names.
 
 Matching emails go through `wp_mail()` with reconstructed From/Reply-To and
-content-type headers. Non-matching emails fall back to the original MailPoet
+content-type headers. The override also forwards the two List-Unsubscribe
+headers prepared by MailPoet. Where MailPoet supplies additional recipients,
+the override checks its blacklist and passes the normalized To, Cc and Bcc groups
+separately. These messages do not use single-recipient SMTP failure detection. Non-matching emails fall back to the original MailPoet
 path via `parent::send()`.
 
 ## Recursion guard
@@ -49,7 +50,7 @@ MailPoet method; the flag is always reset in `finally`.
 `includes/class-omppm-admin.php` adds a Tools page (capability
 `manage_options`, nonce-protected AJAX) with a debug toggle
 (`omppm_debug_enabled` option → `OMPPM_DEBUG` constant at load), private bounded diagnostic-event
-management, plugin status (MailPoet active, alias active, supported types),
+management, plugin status (MailPoet active, alias active, saved sending method, supported types),
 and a `wp_mail()` test-email button.
 
 ## Test strategy mapping

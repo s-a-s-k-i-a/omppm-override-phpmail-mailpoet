@@ -114,8 +114,6 @@ class OMPPM_Admin {
                 'log_status_updated' => esc_html__('Log status updated', 'omppm-override-phpmail-mailpoet'),
                 'test_email_error' => esc_html__('Error sending test email', 'omppm-override-phpmail-mailpoet'),
                 'test_email_error_details' => esc_html__('Error sending test email:', 'omppm-override-phpmail-mailpoet'),
-                'mailpoet_test_page_opened' => esc_html__('MailPoet test email page opened. Send a test email via MailPoet.', 'omppm-override-phpmail-mailpoet'),
-                'mailpoet_test_url' => admin_url('admin.php?page=mailpoet-settings#mta')
             ]
         ]);
     }
@@ -124,6 +122,8 @@ class OMPPM_Admin {
      * Render admin page
      */
     public function render_admin_page() {
+        $host_selected = $this->uses_mailpoet_host();
+        $alias_active = $this->is_alias_active();
         $debug_enabled = get_option($this->debug_option, false);
         $events = get_option('omppm_debug_events', []);
         $events = is_array($events) ? $events : [];
@@ -133,6 +133,87 @@ class OMPPM_Admin {
             <h1><?php esc_html_e('SMTP Mail Control for MailPoet - Debug Tools', 'omppm-override-phpmail-mailpoet'); ?></h1>
             
             <div class="omppm-admin-grid">
+                <!-- MailPoet routing -->
+                <div class="omppm-card">
+                    <div class="omppm-card-header">
+                        <h2><?php esc_html_e('MailPoet routing', 'omppm-override-phpmail-mailpoet'); ?></h2>
+                    </div>
+                    <div class="omppm-card-body">
+                        <div class="omppm-status-grid">
+                            <div class="omppm-status-item">
+                                <span class="omppm-status-label"><?php esc_html_e( 'MailPoet version', 'omppm-override-phpmail-mailpoet' ); ?></span>
+                                <span class="omppm-status-value"><?php echo defined( 'MAILPOET_VERSION' ) ? esc_html( MAILPOET_VERSION ) : '–'; ?></span>
+                            </div>
+                            <div class="omppm-status-item">
+                                <span class="omppm-status-label"><?php esc_html_e('MailPoet active', 'omppm-override-phpmail-mailpoet'); ?></span>
+                                <span class="omppm-status-value <?php echo class_exists('MailPoet\Mailer\Mailer') ? 'omppm-success' : 'omppm-error'; ?>">
+                                    <?php echo class_exists('MailPoet\Mailer\Mailer') ? esc_html__('Yes', 'omppm-override-phpmail-mailpoet') : esc_html__('No', 'omppm-override-phpmail-mailpoet'); ?>
+                                </span>
+                            </div>
+                            <div class="omppm-status-item">
+                                <span class="omppm-status-label"><?php esc_html_e('Class alias active', 'omppm-override-phpmail-mailpoet'); ?></span>
+                                <span class="omppm-status-value <?php echo $alias_active ? 'omppm-success' : 'omppm-warning'; ?>">
+                                    <?php echo $alias_active ? esc_html__('Yes', 'omppm-override-phpmail-mailpoet') : esc_html__('No', 'omppm-override-phpmail-mailpoet'); ?>
+                                </span>
+                            </div>
+                            <div class="omppm-status-item">
+                                <span class="omppm-status-label"><?php esc_html_e('Supported email types', 'omppm-override-phpmail-mailpoet'); ?></span>
+                                <span class="omppm-status-value omppm-success">
+                                    <?php echo count($this->get_supported_email_types()); ?> <?php esc_html_e('types', 'omppm-override-phpmail-mailpoet'); ?>
+                                </span>
+                            </div>
+                            <div class="omppm-status-item">
+                                <span class="omppm-status-label"><?php esc_html_e('Saved sending method', 'omppm-override-phpmail-mailpoet'); ?></span>
+                                <span id="omppm-method" class="omppm-status-value <?php echo $host_selected ? 'omppm-success' : 'omppm-warning'; ?>">
+                                    <?php
+                                    if ( null === $host_selected ) {
+                                        esc_html_e( 'Check settings', 'omppm-override-phpmail-mailpoet' );
+                                    } elseif ( $host_selected ) {
+                                        esc_html_e( 'Your web host / web server', 'omppm-override-phpmail-mailpoet' );
+                                    } else {
+                                        esc_html_e( 'Other method', 'omppm-override-phpmail-mailpoet' );
+                                    }
+                                    ?>
+                                </span>
+                            </div>
+                        </div>
+                        <p>
+                            <?php
+                            if ( ! $alias_active ) {
+                                esc_html_e( 'The MailPoet override is inactive. Check plugin compatibility before sending a newsletter.', 'omppm-override-phpmail-mailpoet' );
+                            } elseif ( null === $host_selected ) {
+                                esc_html_e( 'The saved sending method could not be verified. Check Send With in MailPoet settings.', 'omppm-override-phpmail-mailpoet' );
+                            } elseif ( ! $host_selected ) {
+                                esc_html_e( 'The selected method bypasses this plugin. To use WordPress mail, choose Other, then Your web host / web server in MailPoet and activate it.', 'omppm-override-phpmail-mailpoet' );
+                            } else {
+                                esc_html_e( 'Supported MailPoet messages use wp_mail(). Check your SMTP plugin or provider to confirm which server accepts them.', 'omppm-override-phpmail-mailpoet' );
+                            }
+                            ?>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="omppm-card">
+                    <div class="omppm-card-header">
+                        <h2><?php esc_html_e( 'Test your setup', 'omppm-override-phpmail-mailpoet' ); ?></h2>
+                    </div>
+                    <div class="omppm-card-body omppm-quick-actions">
+                        <strong><?php esc_html_e( '1. Check WordPress mail', 'omppm-override-phpmail-mailpoet' ); ?></strong>
+                        <?php if ( defined( 'WPMS_PLUGIN_VER' ) ) : ?>
+                            <a href="<?php echo esc_url( admin_url( 'admin.php?page=wp-mail-smtp' ) ); ?>"><?php esc_html_e( 'WP Mail SMTP settings', 'omppm-override-phpmail-mailpoet' ); ?></a>
+                        <?php endif; ?>
+                        <p><?php esc_html_e( 'Configure your SMTP plugin first. This sends a WordPress test to the site administrator. It does not test a newsletter.', 'omppm-override-phpmail-mailpoet' ); ?></p>
+                        <button type="button" id="omppm-test-email" class="button button-secondary">
+                            <?php esc_html_e( 'Send WordPress test email', 'omppm-override-phpmail-mailpoet' ); ?>
+                        </button>
+                        <strong><?php esc_html_e( '2. Check MailPoet', 'omppm-override-phpmail-mailpoet' ); ?></strong>
+                        <p><?php esc_html_e( 'Under Send With, configure Other and choose Your web host / web server. Send a test there, then activate the method. Check the saved method here and send a newsletter to a private test list.', 'omppm-override-phpmail-mailpoet' ); ?></p>
+                        <a href="<?php echo esc_url( admin_url( 'admin.php?page=mailpoet-settings#mta' ) ); ?>" class="button button-primary">
+                            <?php esc_html_e( 'Open MailPoet settings', 'omppm-override-phpmail-mailpoet' ); ?>
+                        </a>
+                    </div>
+                </div>
+
                 <!-- Debug Control Panel -->
                 <div class="omppm-card">
                     <div class="omppm-card-header">
@@ -161,6 +242,7 @@ class OMPPM_Admin {
                         </div>
                         
                         <div class="omppm-debug-info">
+                            <p><?php esc_html_e( 'SMTP Mail Control version', 'omppm-override-phpmail-mailpoet' ); ?> <?php echo esc_html( $this->get_plugin_version() ); ?></p>
                             <p><strong><?php esc_html_e('What happens during debug?', 'omppm-override-phpmail-mailpoet'); ?></strong></p>
                             <ul>
                                 <li><?php esc_html_e('Diagnostic event codes are stored privately in the WordPress database', 'omppm-override-phpmail-mailpoet'); ?></li>
@@ -199,128 +281,6 @@ class OMPPM_Admin {
                     </div>
                 </div>
                 
-                <!-- Plugin Status -->
-                <div class="omppm-card">
-                    <div class="omppm-card-header">
-                        <h2><?php esc_html_e('Plugin Status', 'omppm-override-phpmail-mailpoet'); ?></h2>
-                    </div>
-                    <div class="omppm-card-body">
-                        <div class="omppm-status-grid">
-                            <div class="omppm-status-item">
-                                <span class="omppm-status-label"><?php esc_html_e('Plugin Version:', 'omppm-override-phpmail-mailpoet'); ?></span>
-                                <span class="omppm-status-value"><?php echo esc_html($this->get_plugin_version()); ?></span>
-                            </div>
-                            <div class="omppm-status-item">
-                                <span class="omppm-status-label"><?php esc_html_e('MailPoet Active:', 'omppm-override-phpmail-mailpoet'); ?></span>
-                                <span class="omppm-status-value <?php echo class_exists('MailPoet\Mailer\Mailer') ? 'omppm-success' : 'omppm-error'; ?>">
-                                                                            <?php echo class_exists('MailPoet\Mailer\Mailer') ? esc_html__('Yes', 'omppm-override-phpmail-mailpoet') : esc_html__('No', 'omppm-override-phpmail-mailpoet'); ?>
-                                </span>
-                            </div>
-                            <div class="omppm-status-item">
-                                <span class="omppm-status-label"><?php esc_html_e('Class Alias Active:', 'omppm-override-phpmail-mailpoet'); ?></span>
-                                <span class="omppm-status-value <?php echo $this->is_alias_active() ? 'omppm-success' : 'omppm-warning'; ?>">
-                                    <?php echo $this->is_alias_active() ? esc_html__('Yes', 'omppm-override-phpmail-mailpoet') : esc_html__('No', 'omppm-override-phpmail-mailpoet'); ?>
-                                </span>
-                            </div>
-                            <div class="omppm-status-item">
-                                <span class="omppm-status-label"><?php esc_html_e('Supported Email Types:', 'omppm-override-phpmail-mailpoet'); ?></span>
-                                <span class="omppm-status-value omppm-success">
-                                    <?php echo count($this->get_supported_email_types()); ?> <?php esc_html_e('types', 'omppm-override-phpmail-mailpoet'); ?>
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Quick Actions -->
-                <div class="omppm-card">
-                    <div class="omppm-card-header">
-                        <h2><?php esc_html_e('Quick Actions', 'omppm-override-phpmail-mailpoet'); ?></h2>
-                    </div>
-                    <div class="omppm-card-body">
-                        <div class="omppm-quick-actions">
-                            <a href="<?php echo esc_url(admin_url('admin.php?page=mailpoet-settings#mta')); ?>" class="button button-primary">
-                                <?php esc_html_e('MailPoet Settings', 'omppm-override-phpmail-mailpoet'); ?>
-                            </a>
-                            <a href="<?php echo esc_url(admin_url('admin.php?page=wp-mail-smtp')); ?>" class="button button-secondary">
-                                <?php esc_html_e('WP Mail SMTP', 'omppm-override-phpmail-mailpoet'); ?>
-                            </a>
-                            <button type="button" id="omppm-test-email" class="button button-secondary">
-                                <?php esc_html_e('Send Test Email', 'omppm-override-phpmail-mailpoet'); ?>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Setup Instructions -->
-                <div class="omppm-card omppm-setup-card">
-                    <div class="omppm-card-header">
-                        <h2><?php esc_html_e('📋 Setup Guide', 'omppm-override-phpmail-mailpoet'); ?></h2>
-                    </div>
-                    <div class="omppm-card-body">
-                        <div class="omppm-setup-steps">
-                            <div class="omppm-step">
-                                <div class="omppm-step-number">1</div>
-                                <div class="omppm-step-content">
-                                    <h3><?php esc_html_e('Configure MailPoet Settings', 'omppm-override-phpmail-mailpoet'); ?></h3>
-                                    <p><?php echo wp_kses_post(__('Go to <strong>MailPoet > Settings > Sending</strong> and select:', 'omppm-override-phpmail-mailpoet')); ?></p>
-                                    <div class="omppm-step-highlight">
-                                        <span class="omppm-badge omppm-badge-success">✅ Recommended</span>
-                                        <strong><?php esc_html_e('Host / Web Server (Standard)', 'omppm-override-phpmail-mailpoet'); ?></strong>
-                                    </div>
-                                    <div class="omppm-step-note">
-                                        <span class="omppm-icon">💡</span>
-                                        <?php esc_html_e('This ensures that MailPoet uses the PHPMail method that our plugin overrides.', 'omppm-override-phpmail-mailpoet'); ?>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <div class="omppm-step">
-                                <div class="omppm-step-number">2</div>
-                                <div class="omppm-step-content">
-                                    <h3><?php esc_html_e('Configure SMTP Plugin', 'omppm-override-phpmail-mailpoet'); ?></h3>
-                                    <p><?php esc_html_e('Configure your preferred SMTP plugin (e.g., WP Mail SMTP) with your email provider settings:', 'omppm-override-phpmail-mailpoet'); ?></p>
-                                    <div class="omppm-step-options">
-                                        <div class="omppm-option">
-                                            <span class="omppm-icon">📧</span>
-                                            <strong>Gmail</strong>
-                                            <span class="omppm-option-desc"><?php esc_html_e('SMTP: smtp.gmail.com, Port: 587', 'omppm-override-phpmail-mailpoet'); ?></span>
-                                        </div>
-                                        <div class="omppm-option">
-                                            <span class="omppm-icon">📧</span>
-                                            <strong>Outlook/Hotmail</strong>
-                                            <span class="omppm-option-desc"><?php esc_html_e('SMTP: smtp-mail.outlook.com, Port: 587', 'omppm-override-phpmail-mailpoet'); ?></span>
-                                        </div>
-                                        <div class="omppm-option">
-                                            <span class="omppm-icon">📧</span>
-                                            <strong>Custom SMTP Server</strong>
-                                            <span class="omppm-option-desc"><?php esc_html_e('Use your SMTP settings', 'omppm-override-phpmail-mailpoet'); ?></span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <div class="omppm-step">
-                                <div class="omppm-step-number">3</div>
-                                <div class="omppm-step-content">
-                                    <h3><?php esc_html_e('Test the Configuration', 'omppm-override-phpmail-mailpoet'); ?></h3>
-                                    <p><?php esc_html_e('Send a test email via MailPoet to ensure everything works:', 'omppm-override-phpmail-mailpoet'); ?></p>
-                                    <div class="omppm-step-actions">
-                                        <button type="button" id="omppm-test-mailpoet" class="button button-primary">
-                                            <span class="omppm-icon">📤</span>
-                                            <?php esc_html_e('Send MailPoet Test Email', 'omppm-override-phpmail-mailpoet'); ?>
-                                        </button>
-                                        <div class="omppm-step-note">
-                                            <span class="omppm-icon">🔍</span>
-                                            <?php esc_html_e('Check the logs in your SMTP plugin to confirm that the email was sent via your SMTP settings.', 'omppm-override-phpmail-mailpoet'); ?>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                
                 <!-- How It Works -->
                 <div class="omppm-card omppm-info-card">
                     <div class="omppm-card-header">
@@ -348,8 +308,8 @@ class OMPPM_Admin {
                             
                             <div class="omppm-info-item">
                                 <div class="omppm-info-icon">✅</div>
-                                <h4><?php esc_html_e('Email Successfully Sent', 'omppm-override-phpmail-mailpoet'); ?></h4>
-                                <p><?php esc_html_e('The email is sent via your SMTP provider and logged in the SMTP plugin logs.', 'omppm-override-phpmail-mailpoet'); ?></p>
+                                <h4><?php esc_html_e('Verify the result', 'omppm-override-phpmail-mailpoet'); ?></h4>
+                                <p><?php esc_html_e('Check your test inbox and provider activity. Some SMTP plugins do not keep logs.', 'omppm-override-phpmail-mailpoet'); ?></p>
                             </div>
                         </div>
                     </div>
@@ -531,7 +491,7 @@ class OMPPM_Admin {
         $subject = sprintf(__('[%s] SMTP Mail Control for MailPoet - Test Email', 'omppm-override-phpmail-mailpoet'), $site_name);
         $message = sprintf(
             // translators: 1: Plugin version, 2: Site-local timestamp.
-            __("This is a WordPress system-mail test from SMTP Mail Control for MailPoet.\n\nPlugin version: %1\$s\nTimestamp: %2\$s\n\nReceiving this message verifies the WordPress mail path. Test MailPoet separately using its Sending settings and verify SMTP acceptance in your SMTP provider or test catcher.", 'omppm-override-phpmail-mailpoet'),
+            __("This is a WordPress system-mail test from SMTP Mail Control for MailPoet.\n\nPlugin version: %1\$s\nTimestamp: %2\$s\n\nReceiving this message verifies the WordPress mail path. Test MailPoet separately using its Send With settings and verify SMTP acceptance in your SMTP provider or test catcher.", 'omppm-override-phpmail-mailpoet'),
             $this->get_plugin_version(),
             current_time('Y-m-d H:i:s')
         );
@@ -549,7 +509,7 @@ class OMPPM_Admin {
                 'success' => true,
                 'message' => sprintf(
                     // translators: %s: Administrator email address.
-                    __('Test email successfully sent to %s! Check your email inbox and SMTP logs.', 'omppm-override-phpmail-mailpoet'),
+                    __('WordPress accepted the test for %s. Check the inbox and provider activity to confirm delivery.', 'omppm-override-phpmail-mailpoet'),
                     $admin_email
                 ),
                 'email' => $admin_email
@@ -562,6 +522,17 @@ class OMPPM_Admin {
         }
     }
     
+    /** Nur die gespeicherte Methode prüfen. Ein aktiver Alias allein belegt keinen Versand. */
+    private function uses_mailpoet_host(): ?bool {
+        try {
+            $method = \MailPoet\Settings\SettingsController::getInstance()->get( 'mta.method', false );
+        } catch ( \Throwable $error ) {
+            // Die interne MailPoet-API kann sich ändern. Die Diagnose muss erreichbar bleiben.
+            return null;
+        }
+        return is_string( $method ) && '' !== trim( $method ) ? 'PHPMail' === $method : null;
+    }
+
     /** Verify identity without triggering the native class autoloader. */
     public function is_alias_active(): bool {
         $class = 'MailPoet\\Mailer\\Methods\\PHPMail';
@@ -631,4 +602,4 @@ class OMPPM_Admin {
             return [];
         }
     }
-} 
+}

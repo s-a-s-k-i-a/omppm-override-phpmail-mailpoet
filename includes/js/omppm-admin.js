@@ -32,9 +32,6 @@
             
             // Test email
             $('#omppm-test-email').on('click', this.handleTestEmail.bind(this));
-            
-            // MailPoet test email
-            $('#omppm-test-mailpoet').on('click', this.handleMailPoetTestEmail.bind(this));
         },
 
         /**
@@ -207,26 +204,6 @@
                     $button.removeClass('omppm-loading');
                 }
             });
-        },
-
-        /**
-         * Handle MailPoet test email
-         */
-        handleMailPoetTestEmail: function(e) {
-            const $button = $(e.target);
-            
-            // Add loading state
-            $button.addClass('omppm-loading');
-            
-            // Redirect to MailPoet test email page
-            setTimeout(function() {
-                window.open(omppm_ajax.strings.mailpoet_test_url || '/wp-admin/admin.php?page=mailpoet-settings#mta', '_blank');
-                $button.removeClass('omppm-loading');
-                OMPPMAdmin.showNotification(
-                    omppm_ajax.strings.mailpoet_test_page_opened,
-                    'success'
-                );
-            }, 500);
         },
 
         /**
