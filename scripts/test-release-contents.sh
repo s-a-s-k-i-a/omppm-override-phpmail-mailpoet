@@ -54,3 +54,19 @@ if "$repository_root/scripts/audit-release-contents.sh" "$staging_root" >/dev/nu
 fi
 
 printf 'Release exclusion and audit regressions passed.\n'
+
+# A stale changelog used to pass even when the version contract claimed otherwise.
+mkdir -p "$test_root/version/scripts" "$test_root/version/includes"
+cp "$repository_root/scripts/check-version.php" "$test_root/version/scripts/"
+cp "$repository_root/includes/class-omppm-admin.php" "$test_root/version/includes/"
+cp "$repository_root"/{README.md,readme.txt,CHANGELOG.md,omppm-override-phpmail-mailpoet.php} "$test_root/version/"
+php "$test_root/version/scripts/check-version.php" >/dev/null
+for file in readme.txt README.md CHANGELOG.md; do
+    sed -E 's/^(= |###? )[0-9]+\.[0-9]+\.[0-9]+/\10.0.0/' "$repository_root/$file" > "$test_root/version/$file"
+    if php "$test_root/version/scripts/check-version.php" > "$test_root/result" 2>&1 || ! grep -q 'Version mismatch' "$test_root/result"; then
+        printf 'Expected a version mismatch for %s history.\n' "$file" >&2
+        exit 1
+    fi
+    cp "$repository_root/$file" "$test_root/version/"
+done
+printf 'PASS: All three changelog version mismatches rejected.\n'

@@ -12,6 +12,7 @@ $plugin_file     = file_get_contents( $repository_root . '/omppm-override-phpmai
 $admin_class     = file_get_contents( $repository_root . '/includes/class-omppm-admin.php' );
 $readme_txt      = file_get_contents( $repository_root . '/readme.txt' );
 $readme_md       = file_get_contents( $repository_root . '/README.md' );
+$changelog       = file_get_contents( $repository_root . '/CHANGELOG.md' );
 $expected        = isset( $argv[1] ) ? ltrim( $argv[1], 'v' ) : null;
 
 $patterns = array(
@@ -19,6 +20,9 @@ $patterns = array(
 	'Admin PLUGIN_VERSION' => "/PLUGIN_VERSION\s*=\s*'([^']+)'/",
 	'readme.txt stable'    => '/^Stable tag:\s+([^\s]+)\s*$/m',
 	'README.md stable'     => '/^\*\*Stable tag:\*\*\s+([^\s]+)\s*$/m',
+	'readme.txt history'   => '/^= (\d+\.\d+\.\d+) =\s*$/m',
+	'README.md history'    => '/^### (\d+\.\d+\.\d+)(?:\s|$)/m',
+	'CHANGELOG.md history' => '/^## (\d+\.\d+\.\d+)(?:\s|$)/m',
 );
 
 $sources = array(
@@ -26,6 +30,9 @@ $sources = array(
 	'Admin PLUGIN_VERSION' => $admin_class,
 	'readme.txt stable'    => $readme_txt,
 	'README.md stable'     => $readme_md,
+	'readme.txt history'   => $readme_txt,
+	'README.md history'    => $readme_md,
+	'CHANGELOG.md history' => $changelog,
 );
 
 $versions = array();
