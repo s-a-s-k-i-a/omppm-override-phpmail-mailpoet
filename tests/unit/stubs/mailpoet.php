@@ -33,6 +33,7 @@ namespace PHPMailer\PHPMailer {
 		public $Debugoutput = 'echo';
 		public $recipients = array();
 		private $smtp;
+		public function getCustomHeaders() { return array(); }
 		public function getAllRecipientAddresses() { return $this->recipients; }
 		public function getSMTPInstance() { return $this->smtp ?? ($this->smtp = new SMTP()); }
 
