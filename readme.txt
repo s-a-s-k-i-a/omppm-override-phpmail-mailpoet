@@ -5,7 +5,7 @@ Tags: mailpoet, smtp, wp_mail, newsletter, post notifications
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.2.6
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -26,6 +26,8 @@ You need WordPress 6.5 or later, PHP 8.1 or later, MailPoet and a working WordPr
 3. Go to **MailPoet → Settings → Send With…**. Under **Other**, choose **Configure** and select **Your web host / web server**. Use **Send a test email** with a test address you control, then click **Activate** to save the method.
 4. Open **Tools → SMTP Mail Control**. Look for **Yes** next to **Class alias active** and **Your web host / web server** next to **Saved sending method**.
 5. Send a newsletter to a private test list. Check the provider’s activity or your test mail catcher and the test inbox before sending to subscribers. Respect your provider’s sending limits.
+
+**Upgrading from 1.2.6?** Keep your existing SMTP settings. After updating, check the two status values in Tools. If you also updated MailPoet, repeat the tests before your next campaign.
 
 == Frequently Asked Questions ==
 
@@ -59,12 +61,14 @@ Use the [support forum](https://wordpress.org/support/plugin/omppm-override-phpm
 
 == Changelog ==
 
-= Unreleased =
+= 1.3.0 =
 
-- Show MailPoet’s saved sending method alongside the class alias. Separate the WordPress test from the link to MailPoet settings.
-- Preserve MailPoet’s unsubscribe headers when passing messages to WordPress.
-- Keep additional To, Cc and Bcc recipients in their original groups when MailPoet supplies them for a WordPress system email.
-- Test on WordPress 7.2 with MailPoet 5.48.0 and WP Mail SMTP 4.11.0 using a local SMTP catcher.
+Release date: December 30th 2026
+
+- See the saved MailPoet sending method and class alias under **Tools → SMTP Mail Control**. The WordPress test sends a test email. The MailPoet link opens settings.
+- Keep additional To, Cc and Bcc recipients in their original groups when MailPoet handles a WordPress system email.
+- Pass MailPoet’s unsubscribe and one-click unsubscribe headers through to WordPress when present.
+- Checked with WordPress 7.2, MailPoet 5.48.0 and WP Mail SMTP 4.11.0 using a local SMTP catcher.
 
 = 1.2.6 =
 

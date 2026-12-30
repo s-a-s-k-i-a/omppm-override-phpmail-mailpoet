@@ -70,3 +70,10 @@ for file in readme.txt README.md CHANGELOG.md; do
     cp "$repository_root/$file" "$test_root/version/"
 done
 printf 'PASS: All three changelog version mismatches rejected.\n'
+
+# A downloaded pair must verify with no access to the build directory.
+cp "$repository_root"/scripts/{build-release,audit-release-contents}.sh "$test_root/version/scripts/"
+cp "$repository_root/.distignore" "$test_root/version/"
+"$test_root/version/scripts/build-release.sh" >/dev/null
+mv "$test_root/version/dist" "$test_root/download"
+( cd "$test_root/download" && shasum -a 256 -c ./*.zip.sha256 )
