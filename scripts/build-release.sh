@@ -24,5 +24,8 @@ rsync -a --exclude='.phpunit.result.cache' --exclude-from="$repository_root/.dis
 	zip -q -r "$artifact_path" "$plugin_slug"
 )
 
-shasum -a 256 "$artifact_path" > "$artifact_path.sha256"
+(
+	cd "$artifact_dir"
+	shasum -a 256 "${artifact_path##*/}" > "${artifact_path##*/}.sha256"
+)
 echo "$artifact_path"
