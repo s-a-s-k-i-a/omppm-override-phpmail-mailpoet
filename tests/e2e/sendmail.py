@@ -7,4 +7,5 @@ recipients=[address for _,address in email.utils.getaddresses(parsed.get_all('To
 if not recipients or any(not address.endswith('.test') for address in recipients):
  raise SystemExit('Non-synthetic envelope refused')
 with smtplib.SMTP('127.0.0.1',25281,timeout=2) as smtp:
- smtp.sendmail('sender@example.test',recipients,message)
+ # Like a local sendmail transport, strip Bcc after building the envelope.
+ smtp.send_message(parsed,from_addr='sender@example.test',to_addrs=recipients)

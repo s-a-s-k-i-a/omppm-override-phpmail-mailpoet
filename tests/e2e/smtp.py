@@ -18,7 +18,10 @@ class Handler(socketserver.StreamRequestHandler):
    text=line.decode(errors='replace').rstrip('\r\n');upper=text.upper()
    if data:
     if text=='.':
-     log({'accepted':recipients});data=False;reply('250 2.0.0 captured')
+     log({'accepted':recipients,'bcc_visible':bcc_visible});data=False;reply('250 2.0.0 captured')
+    elif headers:
+     if not line.strip():headers=False
+     elif line.lower().startswith(b'bcc:'):bcc_visible=True
     continue
    if upper.startswith(('EHLO','HELO')):
     if mode==25282:reply('250-isolated.test\r\n250 AUTH LOGIN PLAIN')
@@ -36,7 +39,7 @@ class Handler(socketserver.StreamRequestHandler):
     log({'recipient':address,'response':code,'attempt':n})
     if code.startswith('250'):recipients.append(address)
     reply(code)
-   elif upper=='DATA':data=True;reply('354 End with dot')
+   elif upper=='DATA':data=True;headers=True;bcc_visible=False;reply('354 End with dot')
    elif upper=='QUIT':reply('221 bye');return
    elif upper=='RSET':recipients=[];reply('250 reset')
    else:reply('250 OK')
